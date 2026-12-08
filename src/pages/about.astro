@@ -1,0 +1,37 @@
+---
+import Layout from "@layouts/Layout.astro";
+import Container from "@components/Container.astro";
+import Link from "@components/Link.astro";
+import { ABOUT } from "@consts";
+---
+
+<Layout title={ABOUT.TITLE} description={ABOUT.DESCRIPTION}>
+  <Container>
+    <div class="space-y-16">
+      <section class="animate space-y-4">
+        <h1 class="font-semibold text-black dark:text-white">About me</h1>
+        <article>
+          <p>
+            I'm Rafik, a Senior DevOps Engineer coming from a software
+            engineering background.
+          </p>
+        </article>
+      </section>
+
+      <section class="animate space-y-4">
+        <h2 class="font-semibold text-black dark:text-white">Powerlifting</h2>
+        <article>
+          <p>
+            Outside of work, I've been doing Powerlifting: squat, bench press
+            and deadlift. My competition results are on <Link
+              external
+              href="https://www.openpowerlifting.org/u/rafikbahri"
+              ><span aria-hidden="true" class="mr-1.5 inline-block">🏋️</span
+              >OpenPowerlifting</Link
+            >.
+          </p>
+        </article>
+      </section>
+    </div>
+  </Container>
+</Layout>

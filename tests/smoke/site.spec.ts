@@ -28,6 +28,7 @@ test.describe("homepage", () => {
     const nav = page.locator("header nav");
     await expect(nav.getByRole("link", { name: "blog" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "projects" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "about" })).toBeVisible();
   });
 
   test("lists the latest posts", async ({ page }) => {
@@ -104,7 +105,20 @@ test("search finds the TalosCon 2026 article", async ({ page }) => {
   );
 });
 
-for (const path of ["/blog/", "/projects/"]) {
+test("the about page links to the OpenPowerlifting profile", async ({
+  page,
+}) => {
+  const response = await page.goto("/about/");
+  expect(response?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "About me" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "OpenPowerlifting" }),
+  ).toHaveAttribute("href", "https://www.openpowerlifting.org/u/rafikbahri");
+});
+
+for (const path of ["/blog/", "/projects/", "/about/"]) {
   test(`${path} is reachable`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);

@@ -46,9 +46,8 @@ Always run `npm run build` before committing: it is exactly what CI runs, and it
 │   ├── content/
 │   │   ├── blog/<NN-slug>/index.mdx   # One folder per article
 │   │   └── projects/                  # Project entries (collection defined, currently empty)
-│   ├── components/                # Astro components (Gallery, Callout, Giscus comments, TOC, PageFind, ...)
-│   ├── layouts/Layout.astro       # Base HTML layout
-│   ├── pages/                     # File-based routes: /, /blog, /projects, /tags, /rss.xml, 404
+│   ├── components/                # Astro components (Gallery, Callout, Giscus comments, TOC, PageFind, ...)│   ├── layouts/Layout.astro       # Base HTML layout
+│   ├── pages/                     # File-based routes: /, /blog, /projects, /about, /tags, /rss.xml, 404
 │   ├── lib/utils.ts               # Helpers: cn, formatDate, readingTime
 │   ├── styles/global.css          # Tailwind entry + global styles
 │   └── types.ts                   # Shared TS types
@@ -108,7 +107,7 @@ So **publishing = pushing/merging to `master`**. There is no staging environment
 
 ### Smoke tests
 
-`.github/workflows/smoke.yml` runs every 6 hours (and on manual trigger) against both `https://rafikbahri.com` and `https://rafikbahri.github.io`. It checks that the homepage, `/blog/` and `/projects/` return 200, and that the title, "Presentation" section, header navigation, "Latest posts" and the current-year copyright are shown. On a published article (`/blog/00-bastion-aws-tf/`) it checks that the table of contents starts closed and that headings have `#` anchors kept out of the table of contents and search. It also checks that tags render as `#tag` (skipped while no published article has tags) and that `/blog/01-taloscon-2026/` is published. A failed run means the live site is down or broken; GitHub emails the repo owner.
+`.github/workflows/smoke.yml` runs every 6 hours (and on manual trigger) against both `https://rafikbahri.com` and `https://rafikbahri.github.io`. It checks that the homepage, `/blog/`, `/projects/` and `/about/` return 200, that the title, "Presentation" section, header navigation (blog, projects, about), "Latest posts" and the current-year copyright are shown, and that the about page links to the OpenPowerlifting profile. On a published article (`/blog/00-bastion-aws-tf/`) it checks that the table of contents starts closed and that headings have `#` anchors kept out of the table of contents and search. It also checks that tags render as `#tag` (skipped while no published article has tags) and that `/blog/01-taloscon-2026/` is published. A failed run means the live site is down or broken; GitHub emails the repo owner.
 
 The same specs run pre-merge from `ci.yml`, but against the PR's local build instead of the deployed sites. That is deliberate: `smoke.yml` answers "is production up?", `ci.yml` answers "would this change break it?". `smoke.yml` has no `pull_request` trigger — running it on a PR would only re-test production.
 
@@ -211,6 +210,8 @@ Dependency PRs get the `ci.yml` checks (build + smoke tests on the PR's build) l
 
    `title` gives the icon a name for screen readers; `dark:invert` keeps black logos visible in dark mode.
 
+   For an icon no installed set has, astro-icon also loads SVGs from `src/icons/` (create it): `src/icons/<name>.svg` is `<Icon name="<name>" />`. An emoji works too, as on the about page's OpenPowerlifting link: wrap it in `<span aria-hidden="true" class="mr-1.5 inline-block">` so screen readers skip it and the link underline does not run under it.
+
 5. Preview with `npm run dev`: drafts are shown there, including their tags and their place in the lists. Then run `npm run build` to validate the schema and types. A draft's components are only rendered by the production build once it is published, so before publishing, run `npm run build` once with `draft: true` removed.
 6. To publish, remove `draft: true` (or set it to `false`), update any check in `tests/smoke/site.spec.ts` that expects the draft's URL to return 404, commit, and merge to `master`. CI deploys it.
 
@@ -226,6 +227,14 @@ To delete it permanently:
 4. Run `npm run build` to make sure nothing still references it, then commit and push to `master`.
 
 Deleted URLs fall through to the site's `404` page. No redirects are configured; if the article was widely shared, add a `public/_redirects` file (Cloudflare Pages format, e.g. `/blog/<NN-slug>/ /blog/ 301`).
+
+## Add or edit a page
+
+Standalone pages (not articles or projects) are `.astro` files in `src/pages/`, served by file name: `src/pages/about.astro` is `/about/`. Wrap the content in `Layout` and `Container`, keep the page's title and description in `src/consts.ts` (like `ABOUT`), and add `class="animate"` to blocks that should fade in. Text inside `<article>` gets the same prose styling as articles.
+
+- The header navigation is hardcoded in `src/components/Header.astro`: a new page needs a link added there by hand.
+- Pages are indexed by search unless wrapped in `data-pagefind-ignore` (the listing pages are, so search only returns content).
+- The about page (`src/pages/about.astro`) is checked by the smoke tests: update `tests/smoke/site.spec.ts` if you rename its heading or change the OpenPowerlifting link.
 
 ## Known gaps
 
