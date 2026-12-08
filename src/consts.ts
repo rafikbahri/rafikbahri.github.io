@@ -20,8 +20,12 @@ export const BLOG: Metadata = {
 
 export const PROJECTS: Metadata = {
   TITLE: "Projects",
-  DESCRIPTION:
-    "A collection of my projects with links to repositories.",
+  DESCRIPTION: "A collection of my projects with links to repositories.",
+};
+
+export const ABOUT: Metadata = {
+  TITLE: "About me",
+  DESCRIPTION: "Who I am, what I work on, and what I do outside of work.",
 };
 
 export const SOCIALS: Socials = [
