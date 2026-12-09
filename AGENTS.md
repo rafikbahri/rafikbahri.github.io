@@ -79,7 +79,7 @@ The same build is mirrored to **GitHub Pages** (https://rafikbahri.github.io). I
 
 Pushing again to a PR branch cancels the in-flight run (`concurrency`).
 
-Keep the Node version in `ci.yml` equal to the one in `deploy.yml`. If they drift, CI stops testing what production builds. Same for `smoke.yml`.
+Keep the Node version in `ci.yml` equal to the one in `deploy.yml`. If they drift, CI stops testing what production builds. Same for `smoke.yml` and `NODE_VERSION` in `infra/bootstrap/pages.tf`. Renovate updates all of them in a single "Node.js" PR; if you change one by hand, change them all.
 
 `master` currently has **no branch protection and no rulesets**, so these checks report on a PR but do not block merging it. To make them a real gate, mark `Build` (and optionally `Smoke test the build`) as required status checks in the repository settings.
 
@@ -131,14 +131,27 @@ The DNS zone `rafikbahri.com` lives in Cloudflare. Apply with `./jobs/bootstrap`
 
 ## Dependency updates
 
-[Renovate](https://docs.renovatebot.com) keeps the three ecosystems in this repo current: npm, the GitHub Actions SHA pins in `.github/workflows/`, and the Cloudflare provider in `infra/bootstrap/`. Config lives in `.github/renovate.json5`.
+[Renovate](https://docs.renovatebot.com) keeps every versioned dependency in this repo current. Config lives in `.github/renovate.json5`.
+
+| What | Where | How Renovate finds it |
+| --- | --- | --- |
+| npm packages and lockfile | `package.json`, `package-lock.json` | `npm` manager |
+| Action SHA pins | `.github/workflows/*.yml` | `github-actions` manager |
+| Runner images (`ubuntu-24.04`) | `runs-on:` in the workflows | `github-actions` manager |
+| Node.js version | `node-version` in the workflows, `NODE_VERSION` in `infra/bootstrap/pages.tf` | `github-actions` manager + a custom regex manager; always one "Node.js" PR |
+| Wrangler CLI | `wranglerVersion` in `deploy.yml` | custom regex manager reading the `# renovate: datasource=npm depName=wrangler` comment |
+| Cloudflare Terraform provider and lockfile | `infra/bootstrap/providers.tf`, `.terraform.lock.hcl` | `terraform` manager |
+
+To put another tool pinned in a workflow under Renovate, add a `# renovate: datasource=<datasource> depName=<name>` comment on the line above its version, as for `wranglerVersion`.
 
 - It requires the **Mend Renovate GitHub App** installed on the repository. Without it the config file does nothing. Because a config file is already present, Renovate skips its onboarding PR and starts on the normal schedule.
-- Schedule: Monday 06:00–09:00 Europe/Paris. A routine week is at most three grouped PRs (minor + patch, one per ecosystem) plus one PR per major.
+- **If there is no "Dependency dashboard" issue, Renovate is not running.** Check that the app's installation (https://github.com/settings/installations → Renovate → Configure) includes this repository, then open the repo in the Mend Developer Portal (https://developer.mend.io): an "All repositories" install defaults to **Silent** mode, which looks up updates but creates no PRs or issues. Switch the repo to **Interactive**. The portal also shows the job logs of the last two weeks.
+- Schedule: Monday 06:00–09:00 Europe/Paris. A routine week is at most three grouped PRs (minor + patch, one per ecosystem, Wrangler included with the workflow PR) plus one PR per major.
+- Renovate regenerates `package-lock.json` with **npm 11** (`constraints.npm`), the major bundled with the Node version CI uses. npm 12 refuses tarball fetches by default (`allow-remote=none`) and fails on Tailwind's `@tailwindcss/oxide-wasm32-wasi` with `EALLOWREMOTE`. The same applies locally: with npm 12, run `npx npm@11 install` to change dependencies.
 - A `lockFileMaintenance` PR lands on the 1st of each month. It refreshes `package-lock.json` wholesale, so transitive dependencies move even when no direct dependency did — that is where this repo actually went stale.
 - Security fixes ignore the weekly window and are raised as soon as an advisory lands. Renovate reads GitHub's alerts, so **Dependabot alerts must stay enabled** in the repo's Security settings, plus OSV directly.
 - Nothing automerges. Every PR is reviewed and merged by hand — merging to `master` deploys to production.
-- Deferred majors (`astro`, `@astrojs/mdx`, `astro-pagefind`, `typescript`) are held behind `dependencyDashboardApproval`, not `ignore`. They are listed on the **Dependency dashboard** issue with a checkbox that opens the PR on demand, and security fixes for them are still raised normally. Delete the matching `packageRules` entry when the upgrade is actually scheduled.
+- Deferred majors (`astro`, `@astrojs/mdx`, `@astrojs/markdown-remark`, `astro-pagefind`, `vite` in `overrides`, `typescript`) are held behind `dependencyDashboardApproval`, not `ignore`. They are listed on the **Dependency dashboard** issue with a checkbox that opens the PR on demand, and security fixes for them are still raised normally. Delete the matching `packageRules` entry when the upgrade is actually scheduled.
 - Validate a change to the config before pushing — run from the repo root, it auto-discovers the file:
 
   ```sh
