@@ -22,7 +22,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^5.13.9",
     "astro-icon": "^1.2.0",
-    "astro-pagefind": "^1.8.6",
+    "astro-pagefind": "^2.0.1",
     "clsx": "^2.1.1",
     "rehype-autolink-headings": "^7.1.0",
     "tailwind-merge": "^3.7.3",
