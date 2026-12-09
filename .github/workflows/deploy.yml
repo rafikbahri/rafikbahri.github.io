@@ -43,6 +43,9 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Pinned so every deploy uses the same Wrangler; Renovate bumps it.
+          # renovate: datasource=npm depName=wrangler
+          wranglerVersion: '4.172.0'
           command: pages deploy ${{ env.BUILD_DIRECTORY }} --project-name=${{ env.CF_PROJECT_NAME }} --branch=${{ env.MAIN_BRANCH_NAME }}
 
       # Same build output is published to rafikbahri.github.io

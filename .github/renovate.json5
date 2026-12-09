@@ -1,9 +1,15 @@
 {
-  // Renovate keeps the three ecosystems that exist in this repo current:
-  // npm (package.json / package-lock.json), github-actions (the SHA pins in
-  // deploy.yml and smoke.yml) and terraform (infra/bootstrap). Renovate finds
-  // all three by scanning the repo, so there is no directory list to keep in
-  // sync with the project layout.
+  // Renovate keeps every versioned dependency in this repo current:
+  // - npm: package.json / package-lock.json
+  // - github-actions: the action SHA pins in .github/workflows/, the
+  //   `runs-on` runner images (ubuntu-24.04) and the Node.js `node-version`
+  //   given to actions/setup-node
+  // - terraform: the Cloudflare provider and its lock file in infra/bootstrap
+  // - custom managers (below): NODE_VERSION of the Cloudflare Pages project in
+  //   infra/bootstrap, and tools pinned in workflows with a `# renovate:`
+  //   comment (wranglerVersion in deploy.yml)
+  // Renovate finds the built-in ones by scanning the repo, so there is no
+  // directory list to keep in sync with the project layout.
   //
   // Everything lands in one weekly sitting. Minor and patch updates are
   // grouped per ecosystem so a routine week is three PRs rather than a dozen.
@@ -60,6 +66,28 @@
   // Also raise fixes for advisories that are in the OSV database but have not
   // been mirrored into a GitHub Dependabot alert.
   osvVulnerabilityAlerts: true,
+
+  // Versions that no built-in manager reads.
+  customManagers: [
+    {
+      customType: 'regex',
+      description: 'Node.js version of the Cloudflare Pages project (NODE_VERSION in infra/bootstrap). It must match the node-version pinned in the workflows, see the Node.js group below.',
+      managerFilePatterns: ['/^infra/bootstrap/.+\\.tf$/'],
+      matchStrings: ['NODE_VERSION\\s*=\\s*"(?<currentValue>[^"]+)"'],
+      depNameTemplate: 'node',
+      datasourceTemplate: 'node-version',
+      versioningTemplate: 'node',
+    },
+    {
+      customType: 'regex',
+      description: 'Tools pinned in a workflow, annotated by a `# renovate: datasource=<datasource> depName=<name>` comment on the line above the value, e.g. wranglerVersion in deploy.yml.',
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/'],
+      matchStrings: [
+        '#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+versioning=(?<versioning>\\S+))?\\s*\\n\\s*[\\w-]+:\\s*[\'"]?(?<currentValue>[^\'"\\s]+)',
+      ],
+      versioningTemplate: '{{#if versioning}}{{{versioning}}}{{else}}semver-coerced{{/if}}',
+    },
+  ],
 
   packageRules: [
     // -----------------------------------------------------------------
@@ -149,6 +177,22 @@
       matchUpdateTypes: ['major'],
       dependencyDashboardApproval: true,
     },
+    {
+      description:
+        '@astrojs/markdown-remark 6 -> 7: the markdown pipeline of the Astro release line, coupled to the Astro major. Deferred with it.',
+      matchManagers: ['npm'],
+      matchPackageNames: ['@astrojs/markdown-remark'],
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+    },
+    {
+      description:
+        'vite 6 -> 8 (the `overrides` entry in package.json): Astro 5 is built on Vite 6, so a newer major cannot be forced under it. Deferred with the Astro major.',
+      matchManagers: ['npm'],
+      matchPackageNames: ['vite'],
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+    },
 
     // -----------------------------------------------------------------
     // Workflow actions
@@ -192,6 +236,50 @@
       matchUpdateTypes: ['major'],
       groupName: null,
       semanticCommitType: 'infra',
+      labels: ['dependencies', 'major'],
+    },
+
+    // -----------------------------------------------------------------
+    // Node.js runtime
+    //
+    // The same Node major is pinned in six places: node-version in ci.yml,
+    // deploy.yml and smoke.yml (github-actions manager) and NODE_VERSION in
+    // infra/bootstrap/pages.tf (custom manager). CI must test what
+    // production builds, so they always move together in one PR. This rule
+    // comes after the github-actions rules on purpose: it overrides their
+    // "majors are never grouped".
+    //
+    // Renovate's `node` versioning treats a major as stable only once its
+    // line reaches LTS, so once on an LTS line only LTS majors are offered.
+    // -----------------------------------------------------------------
+    {
+      description: 'Node.js: update every pinned Node version in one PR, so the workflows and the Pages project never drift apart.',
+      matchDepNames: ['node'],
+      groupName: 'Node.js',
+      semanticCommitType: 'ci',
+    },
+
+    // -----------------------------------------------------------------
+    // Wrangler - the CLI deploy.yml uses to upload to Cloudflare Pages,
+    // pinned with wranglerVersion (custom manager). Without the pin,
+    // wrangler-action installs the newest 4.x on every deploy.
+    // -----------------------------------------------------------------
+    {
+      description: 'Wrangler: wait a few days before adopting a release, as for npm packages.',
+      matchDepNames: ['wrangler'],
+      minimumReleaseAge: '5 days',
+      semanticCommitType: 'ci',
+    },
+    {
+      description: 'Wrangler: routine minor and patch updates ride along in the weekly workflow PR.',
+      matchDepNames: ['wrangler'],
+      matchUpdateTypes: ['minor', 'patch'],
+      groupName: 'github-actions minor and patch',
+    },
+    {
+      description: 'Wrangler: majors are reviewed one at a time.',
+      matchDepNames: ['wrangler'],
+      matchUpdateTypes: ['major'],
       labels: ['dependencies', 'major'],
     },
   ],
