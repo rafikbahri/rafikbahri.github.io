@@ -4,12 +4,16 @@ import mdx from "@astrojs/mdx";
 import pagefind from "astro-pagefind";
 import tailwindcss from "@tailwindcss/vite";
 import icon from "astro-icon";
-import { rehypeHeadingIds } from "@astrojs/markdown-remark";
+import { unified, rehypeHeadingIds } from "@astrojs/markdown-remark";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 
 // https://astro.build/config
 export default defineConfig({
   site: "https://rafikbahri.com",
+  // Astro 7 defaults to 'jsx', which drops the whitespace between elements.
+  // Pages look the same, but Pagefind indexes the raw text, so adjacent tag
+  // links get glued together ("#aws#terraform"). true is Astro's lossless mode.
+  compressHTML: true,
   integrations: [sitemap(), mdx(), pagefind(), icon()],
   vite: {
     plugins: [tailwindcss()],
@@ -26,22 +30,27 @@ export default defineConfig({
     shikiConfig: {
       theme: "css-variables",
     },
-    // Heading IDs must exist before the autolink plugin adds the "#" links
-    rehypePlugins: [
-      rehypeHeadingIds,
-      [
-        rehypeAutolinkHeadings,
-        {
-          behavior: "append",
-          // data-pagefind-ignore keeps the "#" out of the search index and excerpts
-          properties: {
-            className: ["heading-anchor"],
-            ariaLabel: "Link to this section",
-            dataPagefindIgnore: true,
+    // Astro 7 renders .md and .mdx with its native Sätteri pipeline by
+    // default. The heading anchors come from rehype plugins, so keep the
+    // unified (remark/rehype) pipeline. MDX inherits this processor.
+    processor: unified({
+      // Heading IDs must exist before the autolink plugin adds the "#" links
+      rehypePlugins: [
+        rehypeHeadingIds,
+        [
+          rehypeAutolinkHeadings,
+          {
+            behavior: "append",
+            // data-pagefind-ignore keeps the "#" out of the search index and excerpts
+            properties: {
+              className: ["heading-anchor"],
+              ariaLabel: "Link to this section",
+              dataPagefindIgnore: true,
+            },
+            content: { type: "text", value: "#" },
           },
-          content: { type: "text", value: "#" },
-        },
+        ],
       ],
-    ],
+    }),
   },
 });

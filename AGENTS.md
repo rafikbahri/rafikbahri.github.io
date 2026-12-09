@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Personal blog of Rafik Bahri, served at **https://rafikbahri.com** (and `www.rafikbahri.com`), mirrored at **https://rafikbahri.github.io**.
-It is a static [Astro 5](https://astro.build) site (based on the *astro-micro* theme) with MDX, Tailwind CSS 4 and Pagefind search, hosted on **Cloudflare Pages** and **GitHub Pages**.
+It is a static [Astro 7](https://astro.build) site (based on the *astro-micro* theme) with MDX, Tailwind CSS 4 and Pagefind search, hosted on **Cloudflare Pages** and **GitHub Pages**.
 
 ## Commands
 
@@ -13,6 +13,8 @@ It is a static [Astro 5](https://astro.build) site (based on the *astro-micro* t
 | `npm run preview` | Serve the built `dist/` locally (needed to test search) |
 
 Always run `npm run build` before committing: it is exactly what CI runs, and it fails on frontmatter that does not match the content schema.
+
+When Astro detects it is run by an AI agent (for example Claude Code), `astro dev` and `astro preview` start in the background and return immediately. Stop them with `npx astro dev stop` / `npx astro preview stop`; `status` and `logs` work the same way. Run in a terminal or in CI, they stay in the foreground as usual.
 
 ## Git conventions
 
@@ -61,9 +63,11 @@ Key points:
 
 - Routing is file-based. A blog entry at `src/content/blog/00-bastion-aws-tf/index.mdx` is served at `/blog/00-bastion-aws-tf/`.
 - Entries with `draft: true` are left out of production builds everywhere: their page, the home and blog lists, tags, prev/next navigation, RSS and the sitemap. In `npm run dev` they are shown everywhere except RSS, so drafts can be previewed. The rule is `import.meta.env.DEV || !post.data.draft`; keep RSS on `!post.data.draft` only.
-- Article headings (`##` and below) get a `#` link to themselves, added at build time by `rehype-autolink-headings` (`astro.config.mjs`). The link carries `data-pagefind-ignore` so the `#` stays out of search results, and the table of contents (`src/components/TableOfContents.astro`, closed by default) reads the heading text without it.
+- Article headings (`##` and below) get a `#` link to themselves, added at build time by `rehype-autolink-headings` (`astro.config.mjs`). Astro 7 renders Markdown with its own Sätteri pipeline by default, which does not run rehype plugins, so the config switches `.md` and `.mdx` back to the remark/rehype pipeline with `markdown.processor: unified({ rehypePlugins: [...] })`. Add any remark or rehype plugin there, not under the deprecated `markdown.rehypePlugins`. The link carries `data-pagefind-ignore` so the `#` stays out of search results, and the table of contents (`src/components/TableOfContents.astro`, closed by default) reads the heading text without it.
 - Article comments use [Giscus](https://giscus.app) (`src/components/Giscus.astro`): one GitHub Discussion per article in the "Announcements" category of `rafikbahri/rafikbahri.github.io`, matched by page path. This requires Discussions enabled on the repo and the Giscus GitHub App installed on it; otherwise the widget shows "github.com refused to connect".
 - The search index is generated at build time by `astro-pagefind` into `dist/pagefind/`. Never commit an index to `public/pagefind/` (it is git-ignored): `npm run dev` serves `/pagefind/` from `dist/` and falls back to `public/`, so a committed index makes search return stale results. In dev, search uses the index from the last `npm run build`, so rebuild to see new articles in it.
+- The search box is Pagefind's default UI (`PagefindUI`), loaded from `/pagefind/pagefind-ui.js` in `src/components/Head.astro` and set up in `src/components/PageFind.astro`. `astro-pagefind` only builds and serves the index; its own `Search` component (Pagefind's newer web-component UI since v2) is not used.
+- `compressHTML: true` in `astro.config.mjs` is deliberate. Astro 7's default (`'jsx'`) drops the whitespace between elements: pages look the same, but Pagefind indexes the raw text, so the tag links were glued together in search (`#aws#terraform`).
 
 ## Deployment
 
@@ -151,7 +155,8 @@ To put another tool pinned in a workflow under Renovate, add a `# renovate: data
 - A `lockFileMaintenance` PR lands on the 1st of each month. It refreshes `package-lock.json` wholesale, so transitive dependencies move even when no direct dependency did — that is where this repo actually went stale.
 - Security fixes ignore the weekly window and are raised as soon as an advisory lands. Renovate reads GitHub's alerts, so **Dependabot alerts must stay enabled** in the repo's Security settings, plus OSV directly.
 - Nothing automerges. Every PR is reviewed and merged by hand — merging to `master` deploys to production.
-- Deferred majors (`astro`, `@astrojs/mdx`, `@astrojs/markdown-remark`, `astro-pagefind`, `vite` in `overrides`, `typescript`) are held behind `dependencyDashboardApproval`, not `ignore`. They are listed on the **Dependency dashboard** issue with a checkbox that opens the PR on demand, and security fixes for them are still raised normally. Delete the matching `packageRules` entry when the upgrade is actually scheduled.
+- Majors of `astro`, `@astrojs/mdx` and `@astrojs/markdown-remark` come as one "Astro major" PR: the integrations peer on the matching Astro major, so none of them installs alone. Expect code changes in that PR; read the upgrade guide at `https://docs.astro.build/en/guides/upgrade-to/v<N>/`.
+- Deferred majors (currently only `typescript`, until `@astrojs/check` supports TypeScript 7) are held behind `dependencyDashboardApproval`, not `ignore`. They are listed on the **Dependency dashboard** issue with a checkbox that opens the PR on demand, and security fixes for them are still raised normally. Delete the matching `packageRules` entry when the upgrade is actually scheduled.
 - Validate a change to the config before pushing — run from the repo root, it auto-discovers the file:
 
   ```sh

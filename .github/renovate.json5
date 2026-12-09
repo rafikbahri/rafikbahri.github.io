@@ -141,6 +141,15 @@
       labels: ['dependencies', 'major'],
     },
 
+    {
+      description:
+        'Astro majors: @astrojs/mdx and @astrojs/markdown-remark peer on the matching Astro major, so none of the three installs alone (the separate Astro 7 PRs all failed with ERESOLVE). One PR for the three.',
+      matchManagers: ['npm'],
+      matchPackageNames: ['astro', '@astrojs/mdx', '@astrojs/markdown-remark'],
+      matchUpdateTypes: ['major'],
+      groupName: 'Astro major',
+    },
+
     // -----------------------------------------------------------------
     // Deferred majors
     //
@@ -158,49 +167,9 @@
     // -----------------------------------------------------------------
     {
       description:
-        'astro 5 -> 7: two majors of breaking changes across content collections, the adapter API and the image service. Deferred (RAF-3/RAF-4).',
-      matchManagers: ['npm'],
-      matchPackageNames: ['astro'],
-      matchUpdateTypes: ['major'],
-      dependencyDashboardApproval: true,
-    },
-    {
-      description:
-        '@astrojs/mdx 4 -> 8: coupled to the Astro major, cannot be taken independently. Deferred with it.',
-      matchManagers: ['npm'],
-      matchPackageNames: ['@astrojs/mdx'],
-      matchUpdateTypes: ['major'],
-      dependencyDashboardApproval: true,
-    },
-    {
-      description:
-        'astro-pagefind 1 -> 2: wires the search index into the Astro build, so it is coupled to the Astro major. Deferred with it.',
-      matchManagers: ['npm'],
-      matchPackageNames: ['astro-pagefind'],
-      matchUpdateTypes: ['major'],
-      dependencyDashboardApproval: true,
-    },
-    {
-      description:
-        'typescript 5 -> 7: the 7.x native port changes compiler behaviour, and `astro check` runs in the build path, so a regression breaks deploys. Deferred.',
+        'typescript 5 -> 7: the 7.x native port changes compiler behaviour, and `astro check` runs in the build path, so a regression breaks deploys. @astrojs/check supports TypeScript 5 and 6 only. Deferred.',
       matchManagers: ['npm'],
       matchPackageNames: ['typescript'],
-      matchUpdateTypes: ['major'],
-      dependencyDashboardApproval: true,
-    },
-    {
-      description:
-        '@astrojs/markdown-remark 6 -> 7: the markdown pipeline of the Astro release line, coupled to the Astro major. Deferred with it.',
-      matchManagers: ['npm'],
-      matchPackageNames: ['@astrojs/markdown-remark'],
-      matchUpdateTypes: ['major'],
-      dependencyDashboardApproval: true,
-    },
-    {
-      description:
-        'vite 6 -> 8 (the `overrides` entry in package.json): Astro 5 is built on Vite 6, so a newer major cannot be forced under it. Deferred with the Astro major.',
-      matchManagers: ['npm'],
-      matchPackageNames: ['vite'],
       matchUpdateTypes: ['major'],
       dependencyDashboardApproval: true,
     },
